@@ -30,7 +30,7 @@ const AVATAR_COLORS = [
   "linear-gradient(135deg,#5f3dc4,#9775fa)",
 ];
 
-const API_URL = "const API_URL = "https://campusconnect-rog2.onrender.com/api";
+const API_URL = "https://campusconnect-rog2.onrender.com/api";
 
 let students = [];
 let groups   = [];
