@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CampusConnect — Learn Together, Grow Together</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ============= NAVIGATION BAR ============= -->
+  <header class="navbar">
+    <div class="container nav-container">
+      <a href="#home" class="logo" data-nav="home">
+        <span class="logo-icon">◆</span> CampusConnect
+      </a>
+
+      <nav class="nav-links" id="navLinks">
+        <a href="#home" class="nav-link active" data-nav="home">Home</a>
+        <a href="#discover" class="nav-link" data-nav="discover">Discover</a>
+        <a href="#groups" class="nav-link" data-nav="groups">Groups</a>
+        <a href="#mygroups" class="nav-link" data-nav="mygroups">My Groups</a>
+        <a href="#profile" class="nav-link" data-nav="profile">My Profile</a>
+      </nav>
+
+      <button class="btn btn-primary nav-cta" id="navCtaBtn">Get Started</button>
+      <button class="hamburger" id="hamburgerBtn" aria-label="Open menu">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- ============= HOME ============= -->
+    <section id="home" class="page-section active-section">
+      <div class="hero">
+        <div class="container hero-inner">
+          <div class="hero-text">
+            <span class="badge">✦ Student Peer-Learning Platform</span>
+            <h1>Learn Together,<br />Grow Together.</h1>
+            <p class="hero-sub">
+              CampusConnect helps university students find others who share their
+              interests — swap skills, practise together, and build projects as a team.
+            </p>
+            <div class="hero-buttons">
+              <button class="btn btn-primary" id="getStartedBtn">Get Started</button>
+              <button class="btn btn-outline" id="findPartnersBtn">Find Learning Partners</button>
+            </div>
+            <div class="hero-stats">
+              <div><strong id="statStudents">0</strong><span>Students</span></div>
+              <div><strong id="statGroups">0</strong><span>Groups</span></div>
+              <div><strong id="statSkills">0</strong><span>Skills</span></div>
+            </div>
+          </div>
+          <div class="hero-visual">
+            <div class="floating-card card-1">
+              <span class="fc-emoji">💻</span>
+              <div><strong>Web Dev</strong><small>12 learning</small></div>
+            </div>
+            <div class="floating-card card-2">
+              <span class="fc-emoji">🎨</span>
+              <div><strong>UI/UX</strong><small>9 learning</small></div>
+            </div>
+            <div class="floating-card card-3">
+              <span class="fc-emoji">📊</span>
+              <div><strong>Data Analysis</strong><small>7 learning</small></div>
+            </div>
+            <div class="hero-blob"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section container">
+        <h2 class="section-title">Popular Skills</h2>
+        <p class="section-sub">Jump into what students are learning most right now.</p>
+        <div class="skills-grid" id="popularSkillsGrid"></div>
+      </div>
+
+      <div class="section container">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">Featured Learning Groups</h2>
+            <p class="section-sub">Join a group and learn with your peers.</p>
+          </div>
+          <button class="btn btn-outline" data-nav="groups">View all →</button>
+        </div>
+        <div class="groups-grid" id="featuredGroupsGrid"></div>
+      </div>
+    </section>
+
+    <!-- ============= DISCOVER ============= -->
+    <section id="discover" class="page-section">
+      <div class="page-header container">
+        <h1>Discover Students</h1>
+        <p>Find peers who know what you want to learn — and want to learn what you know.</p>
+      </div>
+
+      <div class="container">
+        <div class="toolbar">
+          <input type="text" id="searchStudentsInput" class="search-input" placeholder="🔍 Search by name or skill…" />
+          <select id="filterSkillSelect" class="filter-select">
+            <option value="">All skill categories</option>
+          </select>
+        </div>
+
+        <!-- Match filter toggle -->
+        <div class="match-toggle-wrap" id="matchToggleWrap" style="display:none;">
+          <label class="switch">
+            <input type="checkbox" id="bestMatchToggle" />
+            <span class="slider"></span>
+          </label>
+          <span class="switch-label">Show best matches for me first</span>
+        </div>
+
+        <p class="results-count" id="studentsCount"></p>
+        <div class="students-grid" id="studentsGrid"></div>
+        <p class="empty-state" id="studentsEmpty" style="display:none;"></p>
+      </div>
+    </section>
+
+    <!-- ============= GROUPS ============= -->
+    <section id="groups" class="page-section">
+      <div class="page-header container">
+        <h1>Learning Groups</h1>
+        <p>Small groups learning the same skill, together.</p>
+      </div>
+
+      <div class="container">
+        <div class="toolbar">
+          <input type="text" id="searchGroupsInput" class="search-input" placeholder="🔍 Search groups by name or skill…" />
+          <button class="btn btn-primary" id="openGroupModalBtn">+ Create Group</button>
+        </div>
+        <div class="groups-grid" id="groupsGrid"></div>
+        <p class="empty-state" id="groupsEmpty" style="display:none;"></p>
+      </div>
+    </section>
+
+    <!-- ============= MY GROUPS ============= -->
+    <section id="mygroups" class="page-section">
+      <div class="page-header container">
+        <h1>My Groups</h1>
+        <p>Everything you've joined, in one place.</p>
+      </div>
+      <div class="container">
+        <div class="groups-grid" id="myGroupsGrid"></div>
+        <div class="empty-state" id="myGroupsEmpty" style="display:none;">
+          <p style="margin-bottom:16px;">You haven't joined any groups yet.</p>
+          <button class="btn btn-primary" data-nav="groups">Browse Groups</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============= PROFILE ============= -->
+    <section id="profile" class="page-section">
+      <div class="page-header container">
+        <h1>My Profile</h1>
+        <p>Tell others what you know and what you want to learn.</p>
+      </div>
+
+      <div class="container profile-layout">
+        <form id="profileForm" class="card form-card" novalidate>
+          <h2 class="form-title">Create / Update Profile</h2>
+
+          <div class="form-group">
+            <label for="studentName">Full name</label>
+            <input type="text" id="studentName" placeholder="e.g. Ada Obi" required />
+            <small class="error-msg" id="errName"></small>
+          </div>
+
+          <div class="form-group">
+            <label for="studentEmail">University email</label>
+            <input type="email" id="studentEmail" placeholder="you@university.edu" required />
+            <small class="error-msg" id="errEmail"></small>
+          </div>
+
+          <div class="form-group">
+            <label for="studentDept">Department</label>
+            <input type="text" id="studentDept" placeholder="e.g. Computer Science" required />
+            <small class="error-msg" id="errDept"></small>
+          </div>
+
+          <div class="form-group">
+            <label>Skills I know</label>
+            <div class="chip-select" id="knownSkillsChips"></div>
+          </div>
+
+          <div class="form-group">
+            <label>Skills I want to learn</label>
+            <div class="chip-select" id="learnSkillsChips"></div>
+          </div>
+
+          <div class="form-group">
+            <label for="learningMethod">Preferred learning method</label>
+            <select id="learningMethod" required>
+              <option value="">Select method…</option>
+              <option value="In-person">In-person</option>
+              <option value="Online">Online</option>
+              <option value="Hybrid">Hybrid</option>
+            </select>
+            <small class="error-msg" id="errMethod"></small>
+          </div>
+
+          <div class="form-group">
+            <label for="availability">Availability</label>
+            <select id="availability" required>
+              <option value="">Select availability…</option>
+              <option value="Weekdays">Weekdays</option>
+              <option value="Weekends">Weekends</option>
+              <option value="Evenings">Evenings</option>
+              <option value="Flexible">Flexible</option>
+            </select>
+            <small class="error-msg" id="errAvailability"></small>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block">Save Profile</button>
+          <button type="button" class="btn btn-danger btn-block" id="deleteProfileBtn" style="display:none;margin-top:10px;">
+            Delete My Profile
+          </button>
+          <p class="form-note" id="profileSavedNote"></p>
+        </form>
+
+        <div class="card preview-card">
+          <h2 class="form-title">Profile Preview</h2>
+          <div id="profilePreview">
+            <p class="muted">No profile saved yet. Fill in the form to create one.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ============= CREATE GROUP MODAL ============= -->
+  <div class="modal-overlay" id="groupModalOverlay">
+    <div class="modal">
+      <button class="modal-close" id="closeGroupModalBtn" aria-label="Close">✕</button>
+      <h2 class="form-title">Create a Learning Group</h2>
+
+      <form id="groupForm" novalidate>
+        <div class="form-group">
+          <label for="groupName">Group name</label>
+          <input type="text" id="groupName" placeholder="e.g. JavaScript Study Circle" required />
+          <small class="error-msg" id="errGroupName"></small>
+        </div>
+
+        <div class="form-group">
+          <label for="groupDesc">Description</label>
+          <textarea id="groupDesc" rows="3" placeholder="What will you learn together?" required></textarea>
+          <small class="error-msg" id="errGroupDesc"></small>
+        </div>
+
+        <div class="form-group">
+          <label for="groupSkill">Skill focus</label>
+          <select id="groupSkill" required>
+            <option value="">Select a skill…</option>
+          </select>
+          <small class="error-msg" id="errGroupSkill"></small>
+        </div>
+
+        <div class="form-group">
+          <label for="groupCreator">Your name (creator)</label>
+          <input type="text" id="groupCreator" placeholder="Your name" required />
+          <small class="error-msg" id="errGroupCreator"></small>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block">Create Group</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ============= CONFIRM DIALOG ============= -->
+  <div class="modal-overlay" id="confirmOverlay">
+    <div class="modal confirm-modal">
+      <h2 class="form-title" id="confirmTitle">Are you sure?</h2>
+      <p id="confirmMessage" style="color:var(--ink-soft);margin-bottom:24px;"></p>
+      <div style="display:flex;gap:10px;">
+        <button class="btn btn-outline btn-block" id="confirmCancelBtn">Cancel</button>
+        <button class="btn btn-danger btn-block" id="confirmOkBtn">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
