@@ -1,3 +1,8 @@
+// Inject spinner animation
+const style = document.createElement('style');
+style.innerHTML = `@keyframes spin { to { transform: rotate(360deg); } }`;
+document.head.appendChild(style);
+
 /* ============================================================
    CampusConnect — script.js (Connected to Backend)
    ============================================================ */
@@ -69,6 +74,13 @@ async function loadData() {
     console.error("Failed to load from API:", err);
   }
 }
+
+    // Hide the loading screen once data is loaded
+    const overlay = document.getElementById("loadingOverlay");
+    if (overlay) {
+      overlay.style.opacity = "0";
+      setTimeout(() => overlay.style.display = "none", 400); // Wait for fade out
+    }
 
 async function saveNewStudentToAPI(student) {
   await fetch(`${API_URL}/students`, {
