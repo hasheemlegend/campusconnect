@@ -100,6 +100,14 @@ async function saveNewGroupToAPI(group) {
 
 function saveJoined() { localStorage.setItem("cc_joined", JSON.stringify(joinedGroupIds)); }
 
+async function updateStudentInAPI(student) {
+  await fetch(`${API_URL}/students/${student.id}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(student)
+  });
+}
+
 /* --- CONFIRM DIALOG --- */
 let confirmCallback = null;
 function askConfirm(title, message, onConfirm) {
@@ -368,12 +376,15 @@ async function handleProfileSubmit(e) {
   myProfile = { id: myProfile?.id || makeId("me"), name, email, department: dept, knownSkills: [...selectedKnownSkills], learnSkills: [...selectedLearnSkills], method, availability };
   localStorage.setItem("cc_myId", myProfile.id);
 
-  const idx = students.findIndex(s => s.id === myProfile.id);
+    const idx = students.findIndex(s => s.id === myProfile.id);
   if (idx > -1) {
+    // Profile already exists, update it!
     students[idx] = myProfile; 
+    await updateStudentInAPI(myProfile); 
   } else {
+    // Brand new profile, create it!
     students.push(myProfile);
-    await saveNewStudentToAPI(myProfile); // Send to database!
+    await saveNewStudentToAPI(myProfile); 
   }
 
   renderProfilePreview(); renderStudents(); renderHomeStats(); renderPopularSkills();
