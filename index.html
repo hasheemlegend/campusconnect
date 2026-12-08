@@ -21,12 +21,19 @@
       <nav class="nav-links" id="navLinks">
         <a href="#home" class="nav-link active" data-nav="home">Home</a>
         <a href="#discover" class="nav-link" data-nav="discover">Discover</a>
+        <a href="#hub" class="nav-link" data-nav="hub">The Hub</a>
         <a href="#groups" class="nav-link" data-nav="groups">Groups</a>
         <a href="#mygroups" class="nav-link" data-nav="mygroups">My Groups</a>
         <a href="#profile" class="nav-link" data-nav="profile">My Profile</a>
       </nav>
 
-      <button class="btn btn-primary nav-cta" id="navCtaBtn">Get Started</button>
+      <div style="display:flex; align-items:center; gap:12px;">
+        <div class="notif-bell-wrap" id="notifBellWrap" style="display:none; cursor:pointer; position:relative; font-size:20px;">
+          🔔 <span id="notifDot" style="position:absolute; top:-4px; right:-4px; width:10px; height:10px; background:var(--danger); border-radius:50%; display:none;"></span>
+        </div>
+        <button class="btn btn-primary nav-cta" id="navCtaBtn">Get Started</button>
+      </div>
+      
       <button class="hamburger" id="hamburgerBtn" aria-label="Open menu">
         <span></span><span></span><span></span>
       </button>
@@ -102,23 +109,35 @@
       <div class="container">
         <div class="toolbar">
           <input type="text" id="searchStudentsInput" class="search-input" placeholder="🔍 Search by name or skill…" />
+          <select id="sortSelect" class="filter-select">
+            <option value="default">Sort: Default</option>
+            <option value="best">Sort: Best Match</option>
+            <option value="az">Sort: A-Z</option>
+          </select>
           <select id="filterSkillSelect" class="filter-select">
             <option value="">All skill categories</option>
           </select>
         </div>
 
-        <!-- Match filter toggle -->
-        <div class="match-toggle-wrap" id="matchToggleWrap" style="display:none;">
-          <label class="switch">
-            <input type="checkbox" id="bestMatchToggle" />
-            <span class="slider"></span>
-          </label>
-          <span class="switch-label">Show best matches for me first</span>
-        </div>
-
         <p class="results-count" id="studentsCount"></p>
         <div class="students-grid" id="studentsGrid"></div>
         <p class="empty-state" id="studentsEmpty" style="display:none;"></p>
+      </div>
+    </section>
+
+    <!-- ============= THE HUB ============= -->
+    <section id="hub" class="page-section">
+      <div class="page-header container">
+        <h1>The Learning Hub</h1>
+        <p>Ask questions, share resources, and learn together.</p>
+      </div>
+
+      <div class="container">
+        <div class="toolbar" style="margin-bottom: 24px;">
+          <button class="btn btn-primary" id="createPostBtn">+ Share a Topic</button>
+        </div>
+        
+        <div id="postsGrid" class="posts-grid"></div>
       </div>
     </section>
 
@@ -157,102 +176,131 @@
     <!-- ============= PROFILE ============= -->
     <section id="profile" class="page-section">
       <div class="page-header container">
-        <h1>My Profile</h1>
-        <p>Tell others what you know and what you want to learn.</p>
+        <h1>My Dashboard</h1>
+        <p>Manage your profile and track your learning journey.</p>
       </div>
 
-      <div class="container profile-layout">
-        <form id="profileForm" class="card form-card" novalidate>
-          <h2 class="form-title">Create / Update Profile</h2>
-
-          <div class="form-group">
-            <label for="studentName">Full name</label>
-            <input type="text" id="studentName" placeholder="e.g. Ada Obi" required />
-            <small class="error-msg" id="errName"></small>
+      <div class="container dashboard-layout">
+        <div class="card dashboard-sidebar">
+          <div id="dashboardAvatarWrap" class="dashboard-avatar-wrap">
+            <div id="dashboardAvatar" class="avatar dashboard-avatar">?</div>
+          </div>
+          <h2 id="dashboardName" class="dashboard-name">Guest User</h2>
+          <p id="dashboardDept" class="muted">No profile created yet</p>
+          
+          <div class="dashboard-stats">
+            <div class="d-stat">
+              <strong id="dashKnownCount">0</strong>
+              <span>Skills Known</span>
+            </div>
+            <div class="d-stat">
+              <strong id="dashLearnCount">0</strong>
+              <span>Skills Learning</span>
+            </div>
+            <div class="d-stat">
+              <strong id="dashGroupCount">0</strong>
+              <span>Groups Joined</span>
+            </div>
           </div>
 
-          <div class="form-group">
-            <label for="studentEmail">University email</label>
-            <input type="email" id="studentEmail" placeholder="you@university.edu" required />
-            <small class="error-msg" id="errEmail"></small>
-          </div>
+          <button class="btn btn-primary btn-block" id="editProfileBtn" style="display:none; margin-top:20px;">Edit Profile</button>
+          <button class="btn btn-outline btn-block" id="showFormBtn">Create Profile</button>
+        </div>
 
-          <div class="form-group">
-            <label for="studentDept">Department</label>
-            <input type="text" id="studentDept" placeholder="e.g. Computer Science" required />
-            <small class="error-msg" id="errDept"></small>
-          </div>
+        <div class="card form-card" id="profileFormWrapper" style="display:none;">
+          <form id="profileForm" novalidate>
+            <h2 class="form-title">Create / Update Profile</h2>
 
-          <div class="form-group">
-            <label>Skills I know</label>
-            <div class="chip-select" id="knownSkillsChips"></div>
-          </div>
+            <div class="form-group">
+              <label>Profile Picture</label>
+              <div style="display:flex; align-items:center; gap:16px;">
+                <div id="photoPreview" class="avatar" style="background:#eee; width:60px; height:60px; font-size:20px;">?</div>
+                <div>
+                  <input type="file" id="studentPhoto" accept="image/*" style="display:none;" />
+                  <button type="button" class="btn btn-outline" id="uploadPhotoBtn" style="padding:8px 16px; font-size:14px;">Upload Photo</button>
+                </div>
+              </div>
+            </div>
 
-          <div class="form-group">
-            <label>Skills I want to learn</label>
-            <div class="chip-select" id="learnSkillsChips"></div>
-          </div>
+            <div class="form-group">
+              <label for="studentName">Full name</label>
+              <input type="text" id="studentName" placeholder="e.g. Ada Obi" required />
+              <small class="error-msg" id="errName"></small>
+            </div>
 
-          <div class="form-group">
-            <label for="learningMethod">Preferred learning method</label>
-            <select id="learningMethod" required>
-              <option value="">Select method…</option>
-              <option value="In-person">In-person</option>
-              <option value="Online">Online</option>
-              <option value="Hybrid">Hybrid</option>
-            </select>
-            <small class="error-msg" id="errMethod"></small>
-          </div>
+            <div class="form-group">
+              <label for="studentEmail">University email</label>
+              <input type="email" id="studentEmail" placeholder="you@university.edu" required />
+              <small class="error-msg" id="errEmail"></small>
+            </div>
 
-          <div class="form-group">
-            <label for="availability">Availability</label>
-            <select id="availability" required>
-              <option value="">Select availability…</option>
-              <option value="Weekdays">Weekdays</option>
-              <option value="Weekends">Weekends</option>
-              <option value="Evenings">Evenings</option>
-              <option value="Flexible">Flexible</option>
-            </select>
-            <small class="error-msg" id="errAvailability"></small>
-          </div>
+            <div class="form-group">
+              <label for="studentDept">Department</label>
+              <input type="text" id="studentDept" placeholder="e.g. Computer Science" required />
+              <small class="error-msg" id="errDept"></small>
+            </div>
 
-          <button type="submit" class="btn btn-primary btn-block">Save Profile</button>
-          <button type="button" class="btn btn-danger btn-block" id="deleteProfileBtn" style="display:none;margin-top:10px;">
-            Delete My Profile
-          </button>
-          <p class="form-note" id="profileSavedNote"></p>
-        </form>
+            <div class="form-group">
+              <label>Skills I know</label>
+              <div class="chip-select" id="knownSkillsChips"></div>
+            </div>
 
-        <div class="card preview-card">
-          <h2 class="form-title">Profile Preview</h2>
-          <div id="profilePreview">
-            <p class="muted">No profile saved yet. Fill in the form to create one.</p>
-          </div>
+            <div class="form-group">
+              <label>Skills I want to learn</label>
+              <div class="chip-select" id="learnSkillsChips"></div>
+            </div>
+
+            <div class="form-group">
+              <label for="learningMethod">Preferred learning method</label>
+              <select id="learningMethod" required>
+                <option value="">Select method…</option>
+                <option value="In-person">In-person</option>
+                <option value="Online">Online</option>
+                <option value="Hybrid">Hybrid</option>
+              </select>
+              <small class="error-msg" id="errMethod"></small>
+            </div>
+
+            <div class="form-group">
+              <label for="availability">Availability</label>
+              <select id="availability" required>
+                <option value="">Select availability…</option>
+                <option value="Weekdays">Weekdays</option>
+                <option value="Weekends">Weekends</option>
+                <option value="Evenings">Evenings</option>
+                <option value="Flexible">Flexible</option>
+              </select>
+              <small class="error-msg" id="errAvailability"></small>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block">Save Profile</button>
+            <button type="button" class="btn btn-danger btn-block" id="deleteProfileBtn" style="display:none; margin-top:10px;">Delete My Profile</button>
+            <p class="form-note" id="profileSavedNote"></p>
+          </form>
         </div>
       </div>
     </section>
 
   </main>
 
-  <!-- ============= CREATE GROUP MODAL ============= -->
+  <!-- ============= MODALS & OVERLAYS ============= -->
+
+  <!-- Create Group Modal -->
   <div class="modal-overlay" id="groupModalOverlay">
     <div class="modal">
       <button class="modal-close" id="closeGroupModalBtn" aria-label="Close">✕</button>
       <h2 class="form-title">Create a Learning Group</h2>
-
       <form id="groupForm" novalidate>
         <div class="form-group">
           <label for="groupName">Group name</label>
           <input type="text" id="groupName" placeholder="e.g. JavaScript Study Circle" required />
           <small class="error-msg" id="errGroupName"></small>
         </div>
-
         <div class="form-group">
           <label for="groupDesc">Description</label>
           <textarea id="groupDesc" rows="3" placeholder="What will you learn together?" required></textarea>
           <small class="error-msg" id="errGroupDesc"></small>
         </div>
-
         <div class="form-group">
           <label for="groupSkill">Skill focus</label>
           <select id="groupSkill" required>
@@ -260,19 +308,64 @@
           </select>
           <small class="error-msg" id="errGroupSkill"></small>
         </div>
-
         <div class="form-group">
           <label for="groupCreator">Your name (creator)</label>
           <input type="text" id="groupCreator" placeholder="Your name" required />
           <small class="error-msg" id="errGroupCreator"></small>
         </div>
-
         <button type="submit" class="btn btn-primary btn-block">Create Group</button>
       </form>
     </div>
   </div>
 
-  <!-- ============= CONFIRM DIALOG ============= -->
+  <!-- Create Post Modal -->
+  <div class="modal-overlay" id="postModalOverlay">
+    <div class="modal">
+      <button class="modal-close" id="closePostModalBtn" aria-label="Close">✕</button>
+      <h2 class="form-title">Share a Learning Topic</h2>
+      <form id="postForm" novalidate>
+        <div class="form-group">
+          <label for="postTitle">Title</label>
+          <input type="text" id="postTitle" placeholder="e.g. How do I center a div in CSS?" required />
+        </div>
+        <div class="form-group">
+          <label for="postContent">Content / Question</label>
+          <textarea id="postContent" rows="4" placeholder="Explain what you need help with, or share your resource..." required></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Post to Hub</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Chat Modal -->
+  <div class="modal-overlay" id="chatModalOverlay">
+    <div class="modal chat-modal">
+      <button class="modal-close" id="closeChatModalBtn" aria-label="Close">✕</button>
+      <h2 class="form-title" id="chatTitle">Group Chat</h2>
+      <div class="chat-messages" id="chatMessages"></div>
+      <form id="chatForm" style="display:flex; gap:8px; margin-top:16px;">
+        <input type="text" id="chatInput" placeholder="Type a message..." required style="flex:1; padding:12px; border:1.5px solid var(--border); border-radius:10px;" />
+        <button type="submit" class="btn btn-primary">Send</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Direct Message Modal -->
+  <div class="modal-overlay" id="dmModalOverlay">
+    <div class="modal">
+      <button class="modal-close" id="closeDmModalBtn" aria-label="Close">✕</button>
+      <h2 class="form-title" id="dmTitle">Send a Message</h2>
+      <form id="dmForm">
+        <div class="form-group">
+          <label for="dmMessage">Message</label>
+          <textarea id="dmMessage" rows="4" placeholder="Hi! I saw we have similar interests..." required></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Send Message</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirm Dialog -->
   <div class="modal-overlay" id="confirmOverlay">
     <div class="modal confirm-modal">
       <h2 class="form-title" id="confirmTitle">Are you sure?</h2>
@@ -284,14 +377,13 @@
     </div>
   </div>
 
-  <div class="toast" id="toast"></div>
-
-    <!-- Loading Overlay -->
+  <!-- Loading Overlay -->
   <div id="loadingOverlay" style="position:fixed; inset:0; background:var(--bg); z-index:9999; display:flex; flex-direction:column; align-items:center; justify-content:center; transition:opacity 0.4s ease;">
     <div style="width:40px; height:40px; border:4px solid var(--border); border-top-color:var(--purple); border-radius:50%; animation:spin 1s linear infinite;"></div>
-    <p style="margin-top:16px; color:var(--ink-soft); font-weight:500;">Waking up the server... this may take up to 50 seconds on the first load.</p>
+    <p style="margin-top:16px; color:var(--ink-soft); font-weight:500;">Waking up the server...</p>
   </div>
 
+  <div class="toast" id="toast"></div>
   <script src="script.js"></script>
 </body>
 </html>

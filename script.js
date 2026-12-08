@@ -1,10 +1,5 @@
-// Inject spinner animation
-const style = document.createElement('style');
-style.innerHTML = `@keyframes spin { to { transform: rotate(360deg); } }`;
-document.head.appendChild(style);
-
 /* ============================================================
-   CampusConnect — script.js (Connected to Backend)
+   CampusConnect — script.js (Final Complete + X-Style Hub)
    ============================================================ */
 
 const ALL_SKILLS = [
@@ -43,12 +38,30 @@ let myProfile = null;
 let joinedGroupIds = [];
 let selectedKnownSkills = [];
 let selectedLearnSkills = [];
-let bestMatchOnly = false;
+let uploadedPhotoBase64 = "";
+let posts = [];
+
+let chatData = JSON.parse(localStorage.getItem("cc_chats")) || {};
+let notifications = JSON.parse(localStorage.getItem("cc_notifs")) || [];
+let postReplies = JSON.parse(localStorage.getItem("cc_replies")) || {};
+
+const style = document.createElement('style');
+style.innerHTML = `@keyframes spin { to { transform: rotate(360deg); } }`;
+document.head.appendChild(style);
 
 function $(id) { return document.getElementById(id); }
 function makeId(prefix) { return prefix + "_" + Date.now() + Math.floor(Math.random() * 1000); }
 function getInitials(name) { return name.split(" ").filter(Boolean).map(w => w[0].toUpperCase()).join("").slice(0, 2); }
 function getAvatarColor(name) { return AVATAR_COLORS[name.length % AVATAR_COLORS.length]; }
+
+function buildAvatar(name, photoUrl, extraClass = "") {
+  const color = getAvatarColor(name);
+  const initials = getInitials(name);
+  if (photoUrl) {
+    return `<div class="avatar ${extraClass}" style="background:${color}"><img src="${photoUrl}" alt="${name}" /></div>`;
+  }
+  return `<div class="avatar ${extraClass}" style="background:${color}">${initials}</div>`;
+}
 
 let toastTimeout;
 function showToast(message) {
@@ -59,56 +72,64 @@ function showToast(message) {
   toastTimeout = setTimeout(() => toast.classList.remove("show"), 2600);
 }
 
-/* --- API FUNCTIONS --- */
+function addNotification(message) {
+  notifications.push(message);
+  localStorage.setItem("cc_notifs", JSON.stringify(notifications));
+  if (notifications.length > 0) $("notifDot").style.display = "block";
+}
+function clearNotifications() {
+  notifications = [];
+  localStorage.setItem("cc_notifs", JSON.stringify(notifications));
+  $("notifDot").style.display = "none";
+  showToast("Notifications cleared");
+}
+
 async function loadData() {
   try {
     const sRes = await fetch(`${API_URL}/students`);
     const gRes = await fetch(`${API_URL}/groups`);
-    students = await sRes.json();
-    groups = await gRes.json();
+    const pRes = await fetch(`${API_URL}/posts`);
     
-    const savedId = localStorage.getItem("cc_myId");
-    myProfile = students.find(s => s.id === savedId) || null;
-    joinedGroupIds = JSON.parse(localStorage.getItem("cc_joined")) || [];
+    if (sRes.ok && gRes.ok) {
+      students = await sRes.json();
+      groups = await gRes.json();
+    } else {
+      students = []; groups = [];
+    }
+    
+    if (pRes.ok) posts = await pRes.json();
+    
   } catch (err) {
-    console.error("Failed to load from API:", err);
-  }
-}
-
-    // Hide the loading screen once data is loaded
+    students = []; groups = []; posts = [];
+  } finally {
     const overlay = document.getElementById("loadingOverlay");
     if (overlay) {
       overlay.style.opacity = "0";
-      setTimeout(() => overlay.style.display = "none", 400); // Wait for fade out
+      setTimeout(() => overlay.style.display = "none", 400);
     }
-
-async function saveNewStudentToAPI(student) {
-  await fetch(`${API_URL}/students`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(student)
-  });
+  }
+  
+  const savedId = localStorage.getItem("cc_myId");
+  myProfile = students.find(s => s.id === savedId) || null;
+  joinedGroupIds = JSON.parse(localStorage.getItem("cc_joined")) || [];
+  if (notifications.length > 0) $("notifDot").style.display = "block";
 }
 
+async function saveNewStudentToAPI(student) {
+  try { await fetch(`${API_URL}/students`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(student) }); } catch (e) {}
+}
+async function updateStudentInAPI(student) {
+  try { await fetch(`${API_URL}/students/${student.id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(student) }); } catch (e) {}
+}
 async function saveNewGroupToAPI(group) {
-  await fetch(`${API_URL}/groups`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(group)
-  });
+  try { await fetch(`${API_URL}/groups`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(group) }); } catch (e) {}
+}
+async function saveNewPostToAPI(post) {
+  try { await fetch(`${API_URL}/posts`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(post) }); } catch (e) {}
 }
 
 function saveJoined() { localStorage.setItem("cc_joined", JSON.stringify(joinedGroupIds)); }
 
-async function updateStudentInAPI(student) {
-  await fetch(`${API_URL}/students/${student.id}`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(student)
-  });
-}
-
-/* --- CONFIRM DIALOG --- */
 let confirmCallback = null;
 function askConfirm(title, message, onConfirm) {
   $("confirmTitle").textContent = title;
@@ -120,7 +141,6 @@ function closeConfirm() { $("confirmOverlay").classList.remove("open"); confirmC
 $("confirmCancelBtn").addEventListener("click", closeConfirm);
 $("confirmOkBtn").addEventListener("click", () => { if (confirmCallback) confirmCallback(); closeConfirm(); });
 
-/* --- MATCH SCORE --- */
 function computeMatchScore(other) {
   if (!myProfile) return 0;
   let score = 0;
@@ -134,7 +154,6 @@ function matchPercent(other) {
   return Math.min(100, Math.round((computeMatchScore(other) / max) * 100));
 }
 
-/* --- NAVIGATION --- */
 const sections = document.querySelectorAll(".page-section");
 const navLinks = document.querySelectorAll(".nav-link");
 function navigateTo(sectionId) {
@@ -154,8 +173,8 @@ $("hamburgerBtn").addEventListener("click", () => $("navLinks").classList.toggle
 $("navCtaBtn").addEventListener("click", () => navigateTo("profile"));
 $("getStartedBtn").addEventListener("click", () => navigateTo("profile"));
 $("findPartnersBtn").addEventListener("click", () => navigateTo("discover"));
+$("notifBellWrap").addEventListener("click", clearNotifications);
 
-/* --- RENDERING --- */
 function renderHomeStats() {
   const uniqueSkills = new Set();
   students.forEach(s => s.knownSkills.forEach(sk => uniqueSkills.add(sk)));
@@ -171,18 +190,11 @@ function renderPopularSkills() {
   const popular = ALL_SKILLS.map(skill => ({ skill, count: counts[skill] || 0 })).sort((a, b) => b.count - a.count).slice(0, 6);
   
   container.innerHTML = popular.map(({ skill, count }) => `
-    <button class="skill-chip" data-skill="${skill}">
-      <span>${SKILL_META[skill].emoji}</span> ${skill}
-      <span style="color:var(--muted);font-size:12px;">${count}</span>
-    </button>
+    <button class="skill-chip" data-skill="${skill}"><span>${SKILL_META[skill].emoji}</span> ${skill} <span style="color:var(--muted);font-size:12px;">${count}</span></button>
   `).join("");
 
   container.querySelectorAll(".skill-chip").forEach(chip => {
-    chip.addEventListener("click", () => {
-      $("filterSkillSelect").value = chip.dataset.skill;
-      renderStudents();
-      navigateTo("discover");
-    });
+    chip.addEventListener("click", () => { $("filterSkillSelect").value = chip.dataset.skill; renderStudents(); navigateTo("discover"); });
   });
 }
 
@@ -202,18 +214,16 @@ function buildStudentCardHTML(student) {
 
   return `
     <article class="student-card">
-      ${showBadge ? `<span class="match-badge">${percent}% match</span>` : ""}
+      ${showBadge ? `<span class="match-badge">🔥 ${percent}% Match</span>` : ""}
       ${isMe ? `<span class="match-badge" style="background:linear-gradient(135deg,#0ca678,#37b24d)">You</span>` : ""}
       <div class="student-top">
-        <div class="avatar" style="background:${getAvatarColor(student.name)}">${getInitials(student.name)}</div>
+        ${buildAvatar(student.name, student.photo)}
         <div><h3>${student.name}</h3><small>${student.department}</small></div>
       </div>
       <div class="card-row"><span class="card-label">Knows</span><div class="tag-group">${knownTags || '<span class="muted">—</span>'}</div></div>
       <div class="card-row"><span class="card-label">Wants to learn</span><div class="tag-group">${learnTags || '<span class="muted">—</span>'}</div></div>
-      <div class="tag-group">
-        <span class="tag tag-meta">📍 ${student.method}</span>
-        <span class="tag tag-meta">🕒 ${student.availability}</span>
-      </div>
+      <div class="tag-group"><span class="tag tag-meta">📍 ${student.method}</span><span class="tag tag-meta">🕒 ${student.availability}</span></div>
+      ${!isMe && myProfile ? `<div class="card-actions"><button class="btn btn-outline btn-sm connect-btn" data-id="${student.id}">💬 Connect</button></div>` : ""}
     </article>
   `;
 }
@@ -221,7 +231,7 @@ function buildStudentCardHTML(student) {
 function renderStudents() {
   const query = $("searchStudentsInput").value.trim().toLowerCase();
   const filter = $("filterSkillSelect").value;
-  $("matchToggleWrap").style.display = myProfile ? "flex" : "none";
+  const sort = $("sortSelect").value;
 
   let filtered = students.filter(student => {
     const haystack = [student.name, student.department, ...student.knownSkills, ...student.learnSkills].join(" ").toLowerCase();
@@ -230,27 +240,150 @@ function renderStudents() {
     return matchesQuery && matchesFilter;
   });
 
-  if (bestMatchOnly && myProfile) {
+  if (sort === "best" && myProfile) {
     filtered = filtered.filter(s => s.id !== myProfile.id).sort((a, b) => computeMatchScore(b) - computeMatchScore(a));
+  } else if (sort === "az") {
+    filtered.sort((a, b) => a.name.localeCompare(b.name));
   }
 
   const grid = $("studentsGrid");
   const empty = $("studentsEmpty");
-  grid.innerHTML = filtered.map(buildStudentCardHTML).join("");
-  $("studentsCount").textContent = `${filtered.length} student${filtered.length === 1 ? "" : "s"} found`;
-  empty.style.display = filtered.length === 0 ? "block" : "none";
   
   if (filtered.length === 0) {
-    empty.innerHTML = myProfile 
-      ? `<p style="margin-bottom:16px;">No students match your search.</p><button class="btn btn-outline" onclick="document.getElementById('searchStudentsInput').value='';document.getElementById('filterSkillSelect').value='';renderStudents();">Clear filters</button>`
-      : `<p style="margin-bottom:16px;">Create a profile first so we can match you.</p><button class="btn btn-primary" onclick="document.querySelector('[data-nav=profile]').click()">Create Profile</button>`;
+    grid.innerHTML = "";
+    empty.style.display = "block";
+    empty.innerHTML = `<p style="margin-bottom:16px;">No students match your search.</p><button class="btn btn-outline" onclick="document.getElementById('searchStudentsInput').value='';document.getElementById('filterSkillSelect').value='';document.getElementById('sortSelect').value='default';renderStudents();">Clear filters</button>`;
+    return;
   }
+
+  empty.style.display = "none";
+  grid.innerHTML = filtered.map(buildStudentCardHTML).join("");
+  $("studentsCount").textContent = `${filtered.length} student${filtered.length === 1 ? "" : "s"} found`;
+
+  grid.querySelectorAll(".connect-btn").forEach(btn => {
+    btn.addEventListener("click", () => openDM(btn.dataset.id));
+  });
 }
 
-$("bestMatchToggle").addEventListener("change", (e) => { bestMatchOnly = e.target.checked; renderStudents(); });
+$("sortSelect").addEventListener("change", renderStudents);
 
+/* --- HUB POSTS (X-Style) --- */
+function renderPosts() {
+  const container = $("postsGrid");
+  if (posts.length === 0) {
+    container.innerHTML = `<p class="empty-state">No topics shared yet. Be the first to post!</p>`;
+    return;
+  }
+  
+  container.innerHTML = posts.map(p => {
+    const author = students.find(s => s.name === p.author) || { photo: "", department: "Student" };
+    const replies = postReplies[p.id] || [];
+    
+    return `
+      <article class="post-card">
+        <div class="post-avatar-side">
+          ${buildAvatar(p.author, author.photo)}
+        </div>
+        <div class="post-main">
+          <div class="post-header">
+            <div class="post-author-info">
+              <span class="post-author-name">${p.author}</span>
+              <span class="post-author-dept">${author.department}</span>
+            </div>
+            <span class="post-time">${new Date(p.timestamp).toLocaleDateString()}</span>
+          </div>
+          
+          <div>
+            <h3 class="post-title">${p.title}</h3>
+            <p class="post-content">${p.content}</p>
+          </div>
+
+          <div class="post-actions">
+            <button class="post-action-btn toggle-replies-btn" data-id="${p.id}">
+              💬 ${replies.length} Repl${replies.length === 1 ? "y" : "ies"}
+            </button>
+            <button class="post-action-btn like-btn" onclick="showToast('Likes coming soon!')">❤️ Like</button>
+          </div>
+
+          <div class="replies-container" id="replies-${p.id}" style="display:none;">
+            <div id="reply-list-${p.id}">
+              ${replies.map(r => `
+                <div class="reply-card">
+                  ${buildAvatar(r.author, "")}
+                  <div class="reply-content">
+                    <div class="reply-author">${r.author}</div>
+                    <div class="reply-text">${r.text}</div>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+            <form class="reply-input-wrap" onsubmit="submitReply(event, '${p.id}')">
+              <input type="text" id="reply-input-${p.id}" placeholder="Write a reply..." required />
+              <button type="submit" class="btn btn-primary btn-sm">Reply</button>
+            </form>
+          </div>
+        </div>
+      </article>
+    `;
+  }).join("");
+
+  container.querySelectorAll(".toggle-replies-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const c = $(`replies-${btn.dataset.id}`);
+      c.style.display = c.style.display === "none" ? "block" : "none";
+    });
+  });
+}
+
+window.submitReply = function(e, postId) {
+  e.preventDefault();
+  if (!myProfile) { showToast("Create a profile first."); navigateTo("profile"); return; }
+  
+  const input = $(`reply-input-${postId}`);
+  const text = input.value.trim();
+  if (!text) return;
+
+  if (!postReplies[postId]) postReplies[postId] = [];
+  postReplies[postId].push({ author: myProfile.name, text, timestamp: Date.now() });
+  
+  localStorage.setItem("cc_replies", JSON.stringify(postReplies));
+  renderPosts();
+  
+  setTimeout(() => {
+    const c = $(`replies-${postId}`);
+    if (c) c.style.display = "block";
+  }, 50);
+};
+
+$("createPostBtn").addEventListener("click", () => {
+  if (!myProfile) { showToast("Create a profile first."); navigateTo("profile"); return; }
+  $("postModalOverlay").classList.add("open");
+});
+$("closePostModalBtn").addEventListener("click", () => $("postModalOverlay").classList.remove("open"));
+$("postModalOverlay").addEventListener("click", (e) => { if (e.target === $("postModalOverlay")) $("postModalOverlay").classList.remove("open"); });
+
+$("postForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const title = $("postTitle").value.trim();
+  const content = $("postContent").value.trim();
+
+  if (!title || !content) { showToast("Fill in the title and content"); return; }
+
+  const autoSkill = myProfile.knownSkills.length > 0 ? myProfile.knownSkills[0] : "General";
+  const newPost = { id: makeId("p"), author: myProfile.name, title, content, skill: autoSkill, timestamp: Date.now() };
+  
+  posts.unshift(newPost);
+  renderPosts();
+  $("postModalOverlay").classList.remove("open");
+  $("postForm").reset();
+  showToast("Topic shared! 🎉");
+  
+  await saveNewPostToAPI(newPost);
+});
+
+/* --- GROUPS & CHAT --- */
 function buildGroupCardHTML(group) {
-  const membersHTML = group.members.slice(0, 4).map(name => `<div class="avatar" style="background:${getAvatarColor(name)}">${getInitials(name)}</div>`).join("");
+  const membersHTML = group.members.slice(0, 4).map(name => buildAvatar(name, "")).join("");
   const isJoined = joinedGroupIds.includes(group.id);
   const isCreator = myProfile && group.creator === myProfile.name;
   const isFull = group.members.length >= 8;
@@ -271,6 +404,7 @@ function buildGroupCardHTML(group) {
         <button class="btn btn-primary group-join-btn ${isJoined ? "btn-joined" : ""}" data-group-id="${group.id}" ${!isJoined && isFull ? "disabled" : ""}>
           ${isJoined ? "✓ Joined — Leave" : (isFull ? "Group Full" : "Join Group")}
         </button>
+        ${isJoined ? `<button class="btn btn-outline btn-sm chat-btn" data-id="${group.id}">💬 Chat</button>` : ""}
         ${isCreator ? `<button class="btn btn-delete btn-sm group-delete-btn" data-group-id="${group.id}">Delete</button>` : ""}
       </div>
     </article>
@@ -280,6 +414,7 @@ function buildGroupCardHTML(group) {
 function attachGroupCardEvents(container) {
   container.querySelectorAll(".group-join-btn").forEach(btn => btn.addEventListener("click", () => toggleJoinGroup(btn.dataset.groupId)));
   container.querySelectorAll(".group-delete-btn").forEach(btn => btn.addEventListener("click", () => confirmDeleteGroup(btn.dataset.groupId)));
+  container.querySelectorAll(".chat-btn").forEach(btn => btn.addEventListener("click", () => openChat(btn.dataset.id)));
 }
 
 function toggleJoinGroup(groupId) {
@@ -296,8 +431,9 @@ function toggleJoinGroup(groupId) {
     joinedGroupIds.push(groupId);
     if (!group.members.includes(name)) group.members.push(name);
     showToast(`Joined "${group.name}" 🎉`);
+    addNotification(`${name} joined your group "${group.name}"`);
   }
-  saveJoined(); renderGroups(); renderFeaturedGroups(); renderMyGroups();
+  saveJoined(); renderGroups(); renderFeaturedGroups(); renderMyGroups(); renderProfilePreview();
 }
 
 function confirmDeleteGroup(groupId) {
@@ -306,7 +442,7 @@ function confirmDeleteGroup(groupId) {
   askConfirm("Delete this group?", `"${group.name}" will be removed permanently.`, () => {
     groups = groups.filter(g => g.id !== groupId);
     joinedGroupIds = joinedGroupIds.filter(id => id !== groupId);
-    saveJoined(); renderGroups(); renderFeaturedGroups(); renderMyGroups(); renderHomeStats();
+    saveJoined(); renderGroups(); renderFeaturedGroups(); renderMyGroups(); renderHomeStats(); renderProfilePreview();
     showToast(`Deleted "${group.name}"`);
   });
 }
@@ -332,7 +468,55 @@ function renderMyGroups() {
   attachGroupCardEvents(grid);
 }
 
-/* --- PROFILE FORM --- */
+/* --- CHAT SYSTEM --- */
+let currentChatId = null;
+function openChat(groupId) {
+  currentChatId = groupId;
+  const group = groups.find(g => g.id === groupId);
+  $("chatTitle").textContent = `💬 ${group.name}`;
+  $("chatModalOverlay").classList.add("open");
+  renderChatMessages();
+}
+function renderChatMessages() {
+  const container = $("chatMessages");
+  const msgs = chatData[currentChatId] || [];
+  container.innerHTML = msgs.map(m => `<div class="chat-msg ${m.isMe ? "me" : ""}">${m.text}</div>`).join("");
+  container.scrollTop = container.scrollHeight;
+}
+$("chatForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const text = $("chatInput").value.trim();
+  if (!text || !currentChatId) return;
+  if (!chatData[currentChatId]) chatData[currentChatId] = [];
+  chatData[currentChatId].push({ text, isMe: true });
+  localStorage.setItem("cc_chats", JSON.stringify(chatData));
+  $("chatInput").value = "";
+  renderChatMessages();
+});
+$("closeChatModalBtn").addEventListener("click", () => $("chatModalOverlay").classList.remove("open"));
+
+/* --- DIRECT MESSAGES --- */
+let dmTargetId = null;
+function openDM(studentId) {
+  if (!myProfile) { showToast("Create a profile first."); navigateTo("profile"); return; }
+  dmTargetId = studentId;
+  const student = students.find(s => s.id === studentId);
+  $("dmTitle").textContent = `💬 Message ${student.name}`;
+  $("dmModalOverlay").classList.add("open");
+}
+$("closeDmModalBtn").addEventListener("click", () => $("dmModalOverlay").classList.remove("open"));
+$("dmForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const msg = $("dmMessage").value.trim();
+  if (!msg) return;
+  const student = students.find(s => s.id === dmTargetId);
+  showToast(`Message sent to ${student.name}! ✉️`);
+  $("dmModalOverlay").classList.remove("open");
+  $("dmForm").reset();
+  addNotification(`You messaged ${student.name}`);
+});
+
+/* --- PROFILE FORM & DASHBOARD --- */
 function buildSkillChips() {
   const knownChips = $("knownSkillsChips");
   const learnChips = $("learnSkillsChips");
@@ -373,44 +557,53 @@ async function handleProfileSubmit(e) {
   if (selectedLearnSkills.length === 0) { showToast("Add at least one skill to learn."); valid = false; }
   if (!valid) return;
 
-  myProfile = { id: myProfile?.id || makeId("me"), name, email, department: dept, knownSkills: [...selectedKnownSkills], learnSkills: [...selectedLearnSkills], method, availability };
+  const photo = uploadedPhotoBase64;
+  myProfile = { id: myProfile?.id || makeId("me"), name, email, department: dept, knownSkills: [...selectedKnownSkills], learnSkills: [...selectedLearnSkills], method, availability, photo };
   localStorage.setItem("cc_myId", myProfile.id);
 
-    const idx = students.findIndex(s => s.id === myProfile.id);
-  if (idx > -1) {
-    // Profile already exists, update it!
-    students[idx] = myProfile; 
-    await updateStudentInAPI(myProfile); 
-  } else {
-    // Brand new profile, create it!
-    students.push(myProfile);
-    await saveNewStudentToAPI(myProfile); 
-  }
+  const idx = students.findIndex(s => s.id === myProfile.id);
+  if (idx > -1) { students[idx] = myProfile; await updateStudentInAPI(myProfile); } 
+  else { students.push(myProfile); await saveNewStudentToAPI(myProfile); }
 
   renderProfilePreview(); renderStudents(); renderHomeStats(); renderPopularSkills();
-  $("deleteProfileBtn").style.display = "block";
-  $("profileSavedNote").textContent = "✓ Profile saved successfully!";
+  $("profileFormWrapper").style.display = "none"; 
+  $("editProfileBtn").style.display = "block";
+  $("showFormBtn").style.display = "none";
   showToast("Profile saved ✓");
-  setTimeout(() => { $("profileSavedNote").textContent = ""; }, 3000);
 }
 
 function renderProfilePreview() {
-  const container = $("profilePreview");
   if (!myProfile) {
-    container.innerHTML = `<p class="muted">No profile saved yet.</p>`;
+    $("dashboardName").textContent = "Guest User";
+    $("dashboardDept").textContent = "No profile created yet";
+    $("dashboardAvatar").textContent = "?";
+    $("dashboardAvatar").style.background = "#ccc";
+    $("dashKnownCount").textContent = "0";
+    $("dashLearnCount").textContent = "0";
+    $("dashGroupCount").textContent = "0";
+    $("editProfileBtn").style.display = "none";
+    $("showFormBtn").style.display = "block";
     $("deleteProfileBtn").style.display = "none";
+    $("profileFormWrapper").style.display = "none"; 
     return;
   }
-  container.innerHTML = `
-    <div class="student-top" style="margin-bottom:18px;">
-      <div class="avatar" style="background:${getAvatarColor(myProfile.name)}">${getInitials(myProfile.name)}</div>
-      <div><h3>${myProfile.name}</h3><small>${myProfile.department} · ${myProfile.email}</small></div>
-    </div>
-    <div class="card-row" style="margin-bottom:12px;"><span class="card-label">Knows</span><div class="tag-group">${myProfile.knownSkills.map(s => `<span class="tag tag-know">${s}</span>`).join("")}</div></div>
-    <div class="card-row" style="margin-bottom:12px;"><span class="card-label">Wants to learn</span><div class="tag-group">${myProfile.learnSkills.map(s => `<span class="tag tag-learn">${s}</span>`).join("")}</div></div>
-    <div class="tag-group"><span class="tag tag-meta">📍 ${myProfile.method}</span><span class="tag tag-meta">🕒 ${myProfile.availability}</span></div>
-  `;
+
+  $("dashboardName").textContent = myProfile.name;
+  $("dashboardDept").textContent = `${myProfile.department} · ${myProfile.email}`;
+  const avatar = $("dashboardAvatar");
+  avatar.style.background = getAvatarColor(myProfile.name);
+  if (myProfile.photo) avatar.innerHTML = `<img src="${myProfile.photo}" alt="Profile" />`;
+  else avatar.textContent = getInitials(myProfile.name);
+
+  $("dashKnownCount").textContent = myProfile.knownSkills.length;
+  $("dashLearnCount").textContent = myProfile.learnSkills.length;
+  const joinedCount = groups.filter(g => joinedGroupIds.includes(g.id)).length;
+  $("dashGroupCount").textContent = joinedCount;
+
+  $("editProfileBtn").style.display = "block";
+  $("showFormBtn").style.display = "none";
   $("deleteProfileBtn").style.display = "block";
+  $("profileFormWrapper").style.display = "none"; 
 }
 
 function loadProfileIntoForm() {
@@ -424,6 +617,8 @@ function loadProfileIntoForm() {
   selectedLearnSkills = [...myProfile.learnSkills];
   document.querySelectorAll("#knownSkillsChips .chip-option").forEach(chip => chip.classList.toggle("selected", selectedKnownSkills.includes(chip.dataset.skill)));
   document.querySelectorAll("#learnSkillsChips .chip-option").forEach(chip => chip.classList.toggle("selected", selectedLearnSkills.includes(chip.dataset.skill)));
+  if (myProfile.photo) { uploadedPhotoBase64 = myProfile.photo; $("photoPreview").innerHTML = `<img src="${myProfile.photo}" alt="Profile" />`; }
+  else { uploadedPhotoBase64 = ""; $("photoPreview").textContent = "?"; }
 }
 
 function deleteProfile() {
@@ -434,8 +629,9 @@ function deleteProfile() {
     myProfile = null;
     localStorage.removeItem("cc_myId");
     $("profileForm").reset();
-    selectedKnownSkills = []; selectedLearnSkills = [];
+    selectedKnownSkills = []; selectedLearnSkills = []; uploadedPhotoBase64 = "";
     document.querySelectorAll(".chip-option").forEach(c => c.classList.remove("selected"));
+    $("photoPreview").textContent = "?";
     renderProfilePreview(); renderStudents(); renderGroups(); renderFeaturedGroups(); renderMyGroups(); renderHomeStats(); renderPopularSkills();
     showToast("Profile deleted");
   });
@@ -471,10 +667,8 @@ async function handleGroupSubmit(e) {
   const newGroup = { id: makeId("g"), name, description: desc, skill, creator, members: [creator] };
   groups.unshift(newGroup);
   joinedGroupIds.push(newGroup.id);
-  
-  await saveNewGroupToAPI(newGroup); // Send to database!
+  await saveNewGroupToAPI(newGroup); 
   saveJoined();
-  
   renderGroups(); renderFeaturedGroups(); renderHomeStats(); renderMyGroups();
   closeGroupModal(); showToast(`Group "${name}" created 🎉`); navigateTo("groups");
 }
@@ -490,6 +684,18 @@ $("closeGroupModalBtn").addEventListener("click", closeGroupModal);
 $("groupModalOverlay").addEventListener("click", (e) => { if (e.target === $("groupModalOverlay")) closeGroupModal(); });
 $("groupForm").addEventListener("submit", handleGroupSubmit);
 
+$("uploadPhotoBtn").addEventListener("click", () => { $("studentPhoto").click(); });
+$("studentPhoto").addEventListener("change", function(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(event) {
+    uploadedPhotoBase64 = event.target.result; 
+    $("photoPreview").innerHTML = `<img src="${uploadedPhotoBase64}" alt="Profile" />`;
+  };
+  reader.readAsDataURL(file);
+});
+
 function populateSkillFilters() {
   const filter = $("filterSkillSelect");
   const groupSkill = $("groupSkill");
@@ -500,13 +706,20 @@ function populateSkillFilters() {
 }
 
 async function init() {
-  await loadData(); // Wait for the database before drawing the page!
+  await loadData();
   populateSkillFilters();
   buildSkillChips();
   loadProfileIntoForm();
   renderHomeStats(); renderPopularSkills(); renderFeaturedGroups();
   renderStudents(); renderGroups(); renderProfilePreview(); renderMyGroups();
+  renderPosts();
   navigateTo("home");
 }
 
-document.addEventListener("DOMContentLoaded", init);
+document.addEventListener("DOMContentLoaded", () => {
+  const editBtn = $("editProfileBtn");
+  const showFormBtn = $("showFormBtn");
+  if (editBtn) editBtn.addEventListener("click", () => { $("profileFormWrapper").style.display = "block"; editBtn.style.display = "none"; if (showFormBtn) showFormBtn.style.display = "none"; window.scrollTo({ top: 300, behavior: "smooth" }); });
+  if (showFormBtn) showFormBtn.addEventListener("click", () => { $("profileFormWrapper").style.display = "block"; showFormBtn.style.display = "none"; });
+  init();
+});
